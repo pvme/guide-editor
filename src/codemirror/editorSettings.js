@@ -3,6 +3,7 @@ import { Compartment, Facet } from "@codemirror/state";
 export const defaultCodeMirrorEditorSettings = {
   emojiTrailingInsert: "none",
   syntaxHighlighting: true,
+  spellcheck: true,
   rotationBuilderMode: false
 };
 

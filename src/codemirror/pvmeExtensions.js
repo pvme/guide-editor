@@ -50,6 +50,7 @@ import { messageSyncExtension } from "./messageSync.js";
 import { errorGutterExtension } from "./errorGutter.js";
 import { guideSyntaxHighlighting } from "./guideSyntaxHighlighting.js";
 import { editorRowFlash } from "./editorRowFlash.js";
+import { spellcheckExtension } from "./spellcheck.js";
 
 function selectNextOccurrenceSafe(view) {
   const handled = selectNextOccurrence(view);
@@ -96,6 +97,7 @@ export function pvmeExtensions(textStore, syncApi, editorSettings = {}) {
     lineNumbers(),
     markdown(),
     guideSyntaxHighlighting,
+    spellcheckExtension,
     EditorView.lineWrapping,
     EditorView.clipboardInputFilter.of(text =>
       text.replace(/\r\n?/g, "\n")

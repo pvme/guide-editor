@@ -33,6 +33,13 @@
             syntaxHighlighting: value
         }));
     }
+
+    function setSpellcheck(value) {
+        editorSettings.update(current => ({
+            ...normalizeEditorSettings(current),
+            spellcheck: value
+        }));
+    }
 </script>
 
 <ToolbarTooltip text="Editor options" align="right">
@@ -84,6 +91,21 @@
                 type="checkbox"
                 checked={settings.syntaxHighlighting}
                 on:change={(e) => setSyntaxHighlighting(e.currentTarget.checked)}
+            />
+        </label>
+
+        <label class="flex items-start justify-between gap-4 rounded-lg border border-slate-700 bg-slate-900/40 p-4">
+            <span>
+                <span class="font-semibold">British English spellcheck</span>
+                <span class="mt-1 block text-sm text-slate-300">
+                    Underline possible spelling mistakes using PvME’s allowed words. Checks run locally and skip code, URLs and guide markup.
+                </span>
+            </span>
+            <input
+                class="mt-1 h-5 w-5 accent-blue-500"
+                type="checkbox"
+                checked={settings.spellcheck}
+                on:change={(e) => setSpellcheck(e.currentTarget.checked)}
             />
         </label>
 

@@ -12,6 +12,8 @@ https://github.com/user-attachments/assets/78ac849d-f7a6-4abb-bf52-49314a083d31
 
 If asked to sync your GitHub fork, select **Open your fork to sync**, then **Sync fork → Update branch** on GitHub. Return to the editor and submit again. Your draft stays in the editor.
 
+British English spellcheck runs locally and loads [PvME’s allowed words](https://github.com/pvme/pvme-guides/blob/master/.github/cspell/allow.txt) from GitHub on load. Toggle it in **Options**. It skips code, URLs and guide markup.
+
 ## Local setup
 
 Use Node.js 24 (`.nvmrc`) for local development. The deployed Cloud Function uses Node.js 22.

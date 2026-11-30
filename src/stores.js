@@ -216,6 +216,7 @@ export const activeDraft = derived(drafts, ($drafts) => {
 export const defaultEditorSettings = {
   emojiTrailingInsert: "none",
   syntaxHighlighting: true,
+  spellcheck: true,
   rotationBuilderMode: false,
   showPreview: true,
 };
@@ -240,6 +241,7 @@ export function normalizeEditorSettings(settings) {
     ...rawSettings,
     emojiTrailingInsert,
     syntaxHighlighting: rawSettings.syntaxHighlighting !== false,
+    spellcheck: rawSettings.spellcheck !== false,
     rotationBuilderMode: Boolean(rawSettings.rotationBuilderMode),
   };
 }
