@@ -850,6 +850,31 @@ for (const strict of [false, true]) test(`Discord contributors use the App ident
   assert.ok(!JSON.stringify(res.body).includes('mock-app-token'));
 });
 
+test('review detail includes contributor description and exact before/after source', async t => {
+  process.env.GUIDE_EDITOR_REVIEWER_GITHUB_LOGINS = 'contributor';
+  const body = 'Update summaries:\n1. Update dungeoneering requirement from 115 to 92';
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.equal(init.method, 'GET');
+    const route = new URL(url).pathname;
+    let data;
+    if (route.endsWith('/pulls/42')) data = { number: 42, title: 'Update edimmu.txt', body, state: 'open',
+      base: { repo: { full_name: 'pvme/pvme-guides' }, ref: 'master' },
+      head: { repo: { owner: { login: 'contributor' }, name: 'pvme-guides' }, ref: 'update', sha: reviewSha } };
+    else if (route.endsWith('/pulls/42/files')) data = [{ filename: 'slayer/edimmu.txt', status: 'modified', additions: 1, deletions: 1 }];
+    else if (route.includes('/contents/')) data = { type: 'file', sha: 'file-sha', content: Buffer.from(route.startsWith('/repos/contributor/') ? '92\r\n' : '115\r\n').toString('base64') };
+    else if (route.endsWith('/status')) data = { statuses: [] };
+    else if (route.endsWith('/check-runs')) data = { check_runs: [] };
+    else throw new Error(`Unexpected network request: ${route}`);
+    return { ok: true, status: 200, json: async () => data };
+  });
+  const res = response();
+  await submitGuideUpdate(request(['repo'], { method: 'GET', url: '/reviews/pulls/42' }), res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.pr.body, body);
+  assert.equal(res.body.files[0].baseContent, '115\r\n');
+  assert.equal(res.body.files[0].headContent, '92\r\n');
+});
+
 test('dry-run blocks every reviewer mutation before any GitHub call', async () => {
   process.env.DRY_RUN = 'true'; process.env.GUIDE_EDITOR_REVIEWER_GITHUB_LOGINS = 'contributor';
   for (const action of ['file', 'comment', 'review', 'merge', 'close']) {

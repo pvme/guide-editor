@@ -7,9 +7,9 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test \"src/**/*.test.js\" vite.config.test.js",
+    "test": "node --test \"src/**/*.test.js\" vite.config.test.js scripts/dev.test.mjs",
     "test:browser": "node scripts/verify-strict-browser.mjs",
-    "dev": "vite",
+    "dev": "node scripts/dev.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "check:guide-pr": "npm --prefix cloud-functions/guide-pr run check",

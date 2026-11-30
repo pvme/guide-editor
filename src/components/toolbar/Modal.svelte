@@ -35,7 +35,7 @@
             >
             <!-- CLOSE BUTTON -->
             <button
-                class="absolute top-2 right-2 text-slate-300 hover:text-white rounded-md px-2 py-1"
+                class="absolute top-2 right-2 text-slate-300 hover:text-white rounded-md px-2 py-1 z-50"
                 on:click={() => close()}
                 title="Close"
             >

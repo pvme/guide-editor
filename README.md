@@ -14,38 +14,37 @@ If asked to sync your GitHub fork, select **Open your fork to sync**, then **Syn
 
 ## Local setup
 
-Use Node.js 24 (`.nvmrc`) for the frontend and Node.js 22 for the Cloud Function. Install each dependency tree with its supported runtime:
+Use Node.js 24 (`.nvmrc`) for local development. The deployed Cloud Function uses Node.js 22.
 
 ```powershell
 npm ci
 npm --prefix cloud-functions/guide-pr ci
 ```
 
-Create an ignored root `.env.development` with local configuration:
+For GitHub login, create a development OAuth App with homepage `http://localhost:5173/guide-editor/` and callback `http://localhost:8080/auth/github/callback`. Add its credentials to an ignored root `.dev.env`:
 
 ```env
-VITE_GUIDE_PR_ENDPOINT_LOCAL=http://localhost:8080
-VITE_GUIDE_PR_ENDPOINT_LIVE=https://guide-api.pvme.io
-PVME_SUBMIT_SECRET=local-proxy-secret
+GUIDE_EDITOR_GITHUB_OAUTH_CLIENT_ID=your-development-client-id
+GUIDE_EDITOR_GITHUB_OAUTH_CLIENT_SECRET=your-development-client-secret
+# Optional: enable Review PRs for your account
+GUIDE_EDITOR_REVIEWER_GITHUB_LOGINS=your-github-username
 ```
 
-Run `npm run dev` at `http://localhost:5173/guide-editor/`. In a separate Node.js 22 terminal:
+Start the editor and local backend:
 
 ```powershell
-cd cloud-functions/guide-pr
-$env:DRY_RUN = "true"
-$env:PVME_SUBMIT_SECRET = "local-proxy-secret"
-$env:AUTH_COOKIE_SECRET = "local-only-cookie-secret"
-$env:AUTH_COOKIE_SECURE = "false"
-$env:AUTH_COOKIE_SAMESITE = "Lax"
-npm start
+npm run dev
 ```
 
-Keep local configuration and credentials out of Git. Only public endpoint URLs belong in `VITE_*` variables; never put server secrets there. The dev proxy forwards cookies, explicit CSRF, paths and redirects, adds the server submission secret, and adjusts cookies only for development. A configured local upstream never falls back to production. An empty local endpoint selects the configured live upstream; use the local backend for development authentication.
+Open `http://localhost:5173/guide-editor/` and click GitHub login. The editor also runs without OAuth credentials. The backend uses port 8080 and dry-run mode, so submissions and reviewer actions cannot publish changes.
+
+Stop both servers with Ctrl+C. Restart after backend or credential changes, then log in again. Local secrets are generated automatically; keep credentials out of `VITE_*` variables.
 
 ## Authentication and configuration
 
 GitHub contributors authenticate with OAuth and submit from their own forks. Discord contributors authenticate with Discord, require PvME membership and submit through the GitHub App. Reviewer access uses `GUIDE_EDITOR_REVIEWER_GITHUB_LOGINS`.
+
+**Review PRs** shows the contributor's description and an editable diff with green additions, red removals and change navigation.
 
 | Backend setting | Purpose |
 | --- | --- |

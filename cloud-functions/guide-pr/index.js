@@ -1574,6 +1574,7 @@ function summarizeReviewPull(pr) {
   return {
     number: pr.number,
     title: pr.title || "",
+    body: pr.body || "",
     url: pr.html_url || "",
     author: pr.user?.login || "",
     draft: pr.draft === true,

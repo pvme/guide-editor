@@ -27,7 +27,7 @@ function scan(targets, checks) {
     targets.filter(file => regex.test(fs.readFileSync(file, 'utf8'))).map(file => file.replaceAll('\\', '/'))]));
 }
 const candidates = [];
-for (const file of ['.env', '.env.local', '.env.development', '.env.development.local', '.env.production', '.env.production.local']) {
+for (const file of ['.dev.env', '.env', '.env.local', '.env.development', '.env.development.local', '.env.production', '.env.production.local']) {
   if (!fs.existsSync(file)) continue;
   for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
     const match = line.match(/^\s*(?:export\s+)?([A-Z_]+)\s*=\s*(.*)$/);

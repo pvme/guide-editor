@@ -7,7 +7,7 @@
   import { exactDocument, exactLineSeparator } from './codemirror/exactDocument.js';
   import { captureGuideLoad } from './contributorSource.js';
   import { EditorView } from "@codemirror/view";
-  import { onMount, onDestroy } from "svelte";
+  import { onMount, onDestroy, tick } from "svelte";
   import { get } from "svelte/store";
 
   import { activeDraft, authUser, drafts, getDraftTitle, loadedGuide, reviewSession, text, editorSettings, normalizeEditorSettings } from "./stores";
@@ -25,6 +25,7 @@
     SyncEngineFacet
   } from "./codemirror/pvmeExtensions.js";
   import { reconfigureEditorSettings } from "./codemirror/editorSettings.js";
+  import { reviewDiffCompartment, reviewDiffExtension, diffLines } from './codemirror/reviewDiff.js';
 
   import {
     getMessageAtEditorLine,
@@ -36,6 +37,9 @@
 
   let editor;
   let inputEl;
+  $: reviewBase = $loadedGuide?.source === 'review-pr' ? $reviewSession?.file?.baseContent : null;
+  $: reviewChanges = typeof reviewBase === 'string' ? diffLines(reviewBase, validText) : null;
+  $: if (editor) editor.dispatch({ effects: reviewDiffCompartment.reconfigure(reviewDiffExtension(reviewBase)) });
 
   let currentMessages = [];
   let currentOffsets = [];
@@ -404,6 +408,7 @@
       doc: exactDocument(initialDoc),
       extensions: [
         exactLineSeparator,
+        reviewDiffCompartment.of([]),
         pvmeExtensions(text, {
           getMessageAtEditorLine: _getMessageAtEditorLine,
           scrollPreviewToMessage,
@@ -707,6 +712,18 @@
     text.set(content || "");
     clearReviewPersistence();
     guideNotice = `Reviewing PR #${pr.number}: ${file.path}`;
+    tick().then(() => jumpReviewChange('first'));
+  }
+
+  function jumpReviewChange(direction) {
+    if (!editor || !reviewChanges?.changePositions.length) return;
+    const positions = reviewChanges.changePositions;
+    const current = editor.state.selection.main.head;
+    const target = direction === 'first' ? positions[0]
+      : direction === 'previous' ? positions.findLast(position => position < current) ?? positions.at(-1)
+        : positions.find(position => position > current) ?? positions[0];
+    editor.dispatch({ selection: { anchor: target }, effects: EditorView.scrollIntoView(target, { y: 'center' }) });
+    editor.focus();
   }
 
   function handleReviewMerged(e) {
@@ -863,6 +880,21 @@
         class:w-full={!showView}
         class:mr-4={!showView}
       >
+      {#if reviewChanges}
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-t border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-300" aria-label="PR diff summary">
+          <span class="font-semibold">PR changes · base → working text</span>
+          <span class="text-emerald-300">+{reviewChanges.additions} added</span>
+          <span class="text-rose-300">−{reviewChanges.deletions} removed</span>
+          <span>Old / new line numbers · green is editable</span>
+          {#if reviewChanges.changePositions.length}
+            <div class="ml-auto flex gap-3">
+              <button type="button" class="text-blue-200 hover:underline" on:click={() => jumpReviewChange('previous')}>Previous change</button>
+              <button type="button" class="text-blue-200 hover:underline" on:click={() => jumpReviewChange('next')}>Next change</button>
+            </div>
+          {/if}
+          {#if reviewChanges.approximate}<span>Large rewrite: showing changed sections in full.</span>{/if}
+        </div>
+      {/if}
       <div
         bind:this={inputEl}
         class="editor cm6-container flex-1 flex flex-col overflow-hidden"

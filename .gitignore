@@ -1,6 +1,7 @@
 # Local configuration and credentials
 .env
 .env.*
+.dev.env
 *.local
 *.pem
 *.key

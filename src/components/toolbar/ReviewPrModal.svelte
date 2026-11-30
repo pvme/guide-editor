@@ -3,6 +3,7 @@
   import Pencil from "svelte-bootstrap-icons/lib/Pencil.svelte";
   import Modal from "./Modal.svelte";
   import { authUser } from "../../stores";
+  import { reviewDescription } from '../../reviewDescription.js';
   import {
     closeReviewPull,
     getAuthenticatedUser,
@@ -592,6 +593,16 @@
                 {/if}
               </div>
             </div>
+          </div>
+          <div class="mt-4 rounded border border-slate-700 bg-slate-950/50 px-4 py-3">
+            <h3 class="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">What changed</h3>
+            <div class="max-h-56 overflow-auto whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-200">{reviewDescription(session.pr.body) || "No description provided."}</div>
+            {#if session.pr.body && reviewDescription(session.pr.body) !== session.pr.body.trim()}
+              <details class="mt-3 text-xs text-slate-400">
+                <summary class="cursor-pointer">Full PR description</summary>
+                <div class="mt-2 max-h-56 overflow-auto whitespace-pre-wrap break-words">{session.pr.body}</div>
+              </details>
+            {/if}
           </div>
         </div>
 
