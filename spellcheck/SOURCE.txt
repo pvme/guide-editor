@@ -1,0 +1,14 @@
+British English Hunspell dictionary
+
+Maintained by Marco A.G.Pinto, David Bartlett and Andrew Brown.
+Source: https://github.com/LibreOffice/dictionaries/tree/e7f163feb2beaf526135132d8716e68e19d2716e/en
+
+en_GB.aff, en_GB.dic and README_en_GB.txt are unmodified upstream files.
+upstream-license.txt is the upstream en/license.txt file, included verbatim.
+COPYING.LESSER.txt contains the LGPL 2.1 licence referenced by the dictionary.
+See README_en_GB.txt for authorship, history and upstream reporting details.
+
+The dictionary files are separate static assets and can be replaced with a
+compatible British English Hunspell pair. To update, copy en_GB.aff,
+en_GB.dic and their accompanying notices from a pinned upstream revision,
+update this source record, then run the spellcheck tests and browser checks.
