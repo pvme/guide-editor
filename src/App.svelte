@@ -375,7 +375,7 @@
     });
   }
 
-  initialDoc = get(activeDraft)?.draft?.content || initialDoc;
+  initialDoc = get(activeDraft)?.draft?.content ?? initialDoc;
 
   onMount(() => {
     removeEditorSettingsSubscription = editorSettings.subscribe(settings => {
@@ -388,10 +388,6 @@
         });
       }
     });
-
-    if (initialDoc.trim().length === 0) {
-      loadedGuide.set(null);
-    }
 
     function handleGlobalKeydown(e) {
       if (e.code !== "Space") return;
@@ -531,10 +527,6 @@
 
       if (isReviewPr) {
         clearReviewPersistence();
-      }
-
-      if (!syncingDraftToStores && !isReviewPr && v.trim().length === 0) {
-        loadedGuide.set(null);
       }
 
       const cur = editor.state.doc.toString();

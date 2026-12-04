@@ -26,7 +26,7 @@ try {
   const base = { name: 'Test', path: 'guides/test.txt', repo: 'pvme/pvme-guides', baseBranch: 'master',
     source: 'master', branch: 'master', originalText: 'First\r\nSecond\rThird\n😀  \n',
     expectedContributor: 'github:123', reviewState: { state: 'none' }, prUrl: '', existingReviewBranch: '', existingReviewUrl: '' };
-  const scenarios = ['success-inflight', 'dry-run', 'dry-run-live-health', 'dry-run-bad-health', 'dry-run-unavailable-health',
+  const scenarios = ['empty-guide', 'success-inflight', 'dry-run', 'dry-run-live-health', 'dry-run-bad-health', 'dry-run-unavailable-health',
     'dry-run-changed-health', 'uncertain', 'stale-head', 'new-review', 'account-change', 'recovery', 'replacement', 'csrf', 'old-backend'];
   for (const scenario of scenarios) {
     console.log(`Checking ${scenario}`);
@@ -37,6 +37,8 @@ try {
     page.on('pageerror', error => { errors.push(error.message); console.error(error.message); });
     let session = user;
     let guide = structuredClone(base);
+    if (scenario === 'empty-guide') Object.assign(guide, {
+      name: 'Silverquill', path: 'basic-guides/silverquill-basic.txt', originalText: '' });
     if (['stale-head', 'replacement'].includes(scenario)) Object.assign(guide, {
       reviewState: review, existingReviewBranch: review.branch, existingReviewUrl: review.prUrl });
     if (scenario.startsWith('dry-run')) Object.assign(guide, { reviewState: { state: 'unverified' }, dryRun: true });
@@ -82,16 +84,32 @@ try {
       if (url.pathname.endsWith('.txt')) return route.fulfill({ body: '' });
       return route.fulfill({ json: /channels|roles|users/.test(url.pathname) ? [] : {} });
     });
-    await page.goto('http://127.0.0.1:5187/guide-editor/');
+    await page.goto('http://127.0.0.1:5187/guide-editor/' +
+      (scenario === 'empty-guide' ? `?id=${encodeURIComponent(guide.path)}` : ''));
     await page.locator('.cm-content').waitFor().catch(async error => {
       console.error((await page.locator('body').innerText()).slice(0, 3000));
       throw error;
     });
     const content = guide.originalText + 'Edited\n';
-    await page.evaluate(async ({ guide, content }) => {
-      const stores = await import('/guide-editor/src/stores.js');
-      stores.drafts.create({ id: 'captured-draft', content, loadedGuide: guide });
-    }, { guide, content });
+    let draftId = 'captured-draft';
+    if (scenario === 'empty-guide') {
+      await page.getByRole('button', { name: 'Open file', exact: true }).click();
+      await page.locator('.submit-guide-main').filter({ hasText: 'Editor empty' }).waitFor();
+      assert.equal(await page.locator('.submit-guide-main').isDisabled(), true);
+      draftId = await page.evaluate(() => JSON.parse(localStorage.getItem('guideEditorDrafts')).activeDraftId);
+      await page.reload();
+      await page.locator('.submit-guide-main').filter({ hasText: 'Editor empty' }).waitFor();
+      await page.locator('.cm-content').fill('Temporary edit');
+      await page.locator('.submit-guide-main').filter({ hasText: 'Submit update' }).waitFor();
+      await page.locator('.cm-content').fill('');
+      await page.locator('.submit-guide-main').filter({ hasText: 'Editor empty' }).waitFor();
+      await page.locator('.cm-content').fill(content);
+    } else {
+      await page.evaluate(async ({ guide, content }) => {
+        const stores = await import('/guide-editor/src/stores.js');
+        stores.drafts.create({ id: 'captured-draft', content, loadedGuide: guide });
+      }, { guide, content });
+    }
     await page.locator('.submit-guide-main').click();
     await page.locator('.pr-submit-textarea').fill('Change text');
     if (scenario === 'recovery') {
@@ -141,7 +159,7 @@ try {
       assert.equal(posts[0].contractVersion, 2);
       assert.equal(posts[0].expectedContributor, 'github:123');
     }
-    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('guideEditorDrafts')).drafts.find(d => d.id === 'captured-draft'));
+    const saved = await page.evaluate(id => JSON.parse(localStorage.getItem('guideEditorDrafts')).drafts.find(d => d.id === id), draftId);
     assert.equal(saved.content, content + (scenario === 'success-inflight' ? 'Newer edits\n' : ''));
     assert.equal(saved.loadedGuide.originalText, guide.originalText);
     assert.equal(saved.loadedGuide.expectedContributor, scenario === 'recovery' ? 'github:123' : guide.expectedContributor);
