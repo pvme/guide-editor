@@ -1,7 +1,7 @@
 <script>
     import { onDestroy } from "svelte";
     import { safeUrl } from '../../renderer/guideRenderer.js';
-    import { getPresetEmbedUrl, readPresetEmbedMetadata } from "../../presetEmbeds.js";
+    import { getPresetEmbedUrl, loadPresetEmbedMetadata } from "../../presetEmbeds.js";
 
     export let url;
 
@@ -35,9 +35,7 @@
         presetRequest = request;
 
         try {
-            const response = await fetch(embedUrl, { signal: request.signal });
-            if (!response.ok) throw new Error("Preset preview is unavailable");
-            const metadata = readPresetEmbedMetadata(await response.text(), embedUrl);
+            const metadata = await loadPresetEmbedMetadata(embedUrl, { signal: request.signal });
             if (request.signal.aborted) return;
             presetTitle = metadata.title;
             presetImageUrl = metadata.imageUrl;
@@ -121,7 +119,7 @@
 </script>
 
 {#if presetShareUrl}
-    <a class="attachment-og-title" href={presetShareUrl} rel="noopener noreferrer">
+    <a class="attachment-og-title" href={safeUrl(url)} rel="noopener noreferrer">
         {presetTitle}
     </a>
     {#if presetImageUrl}

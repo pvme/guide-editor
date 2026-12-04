@@ -79,7 +79,7 @@
         [":emoji or ;emoji;", "Insert a Discord emoji. Example: :gbar or ;gbar;."],
         [";@user; / ;@&role; / ;#channel;", "Insert Discord user, role, or channel mentions."],
         ["Bare words in rotation builder mode", "When enabled, known ability words complete into emojis while typing rotations."],
-        ["Preset maker URLs", "pvme.io/preset-maker links are converted to presets.pvme.io links automatically."]
+        ["Preset maker URLs", "Old preset links are converted to presets.pvme.io share links when pasted or when guides and saved drafts open."]
     ];
 
     const typingRows = [

@@ -10,8 +10,9 @@ import {
   usersFormat,
   rolesFormat,
   emojisFormat
-} from "../pvmeSettings";
+} from "../pvmeSettings.js";
 import { editorSettingsFacet } from "./editorSettings.js";
+import { rewriteLegacyPresetUrls } from "../presetEmbeds.js";
 
 
 const ARROW   = /->$/;
@@ -21,8 +22,7 @@ const CHANNEL = /;#([^;]+);/;
 const SEMICOLON_TOKEN = /;([a-zA-Z0-9_-]+);$/;
 const COLON_EMOJI = /:([a-zA-Z0-9_-]+):$/;
 const ROTATION_WORD = /([a-zA-Z0-9_-]+)[ \t]$/;
-const PRESET_MAKER_URL = /(https:\/\/pvme\.io\/preset-maker\/#\/([^\s)\]>]+))(?:([)\]>\s]))?$/;
-const PRESET_MAKER_URL_GLOBAL = /https:\/\/pvme\.io\/preset-maker\/#\/([^\s)\]>]+)/g;
+const PRESET_URL_SUFFIX = /https?:\/\/[^\s)\]>]+[)\]>\s]?$/;
 const ROTATION_EMOJI_MODIFIER = /[rs_]/;
 const EMBED_BULLET_INDENT = "\\u00A0\\u00A0\\u00A0\\u00A0";
 
@@ -185,31 +185,20 @@ function tryRotationBuilderEmoji(state, doc, pos, typed) {
   };
 }
 
-function tryPresetMakerUrl(doc, pos, typed) {
-  const start = Math.max(0, pos - 180);
+function tryPresetUrl(doc, pos, typed) {
+  if (!/^[)\]>\s]$/.test(typed)) return null;
+  const start = Math.max(0, pos - 2048);
   const slice = doc.sliceString(start, pos);
-  const match = slice.match(PRESET_MAKER_URL);
+  const match = slice.match(PRESET_URL_SUFFIX);
 
   if (!match) return null;
 
-  const typedDelimiter = /^[)\]>\s]$/.test(typed);
-  const pastedUrl = typed.length > 1;
-  const delimiter = match[3] || "";
-
-  if (!pastedUrl && !typedDelimiter) return null;
-
-  const replacement = `https://presets.pvme.io/?id=${match[2]}${delimiter}`;
+  const replacement = rewriteLegacyPresetUrls(match[0]);
+  if (replacement === match[0]) return null;
   const from = pos - match[0].length;
   const to = pos;
 
   return { from, to, insert: replacement };
-}
-
-function replacePresetMakerUrls(text) {
-  return text.replace(
-    PRESET_MAKER_URL_GLOBAL,
-    (_, id) => `https://presets.pvme.io/?id=${id}`
-  );
 }
 
 export function autoformatOnUpdate() {
@@ -234,7 +223,7 @@ export function autoformatOnUpdate() {
 
 
     if (typed.length > 1) {
-      const replacement = replacePresetMakerUrls(typed);
+      const replacement = rewriteLegacyPresetUrls(typed);
 
       if (replacement !== typed) {
         return tr.startState.update({
@@ -251,7 +240,7 @@ export function autoformatOnUpdate() {
 
     // try matching on newDoc
     const match =
-      tryPresetMakerUrl(newDoc, cursor, typed) ||
+      tryPresetUrl(newDoc, cursor, typed) ||
       tryRotationBuilderEmoji(tr.startState, newDoc, cursor, typed) ||
       trySuffix(tr.startState, newDoc, cursor, ARROW, () => "→") ||
       trySuffix(tr.startState, newDoc, cursor, USER,  m => `<@${usersFormat[m[1].toLowerCase()]}>`) ||

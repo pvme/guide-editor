@@ -6,6 +6,7 @@
   import { EditorState } from "@codemirror/state";
   import { exactDocument, exactLineSeparator } from './codemirror/exactDocument.js';
   import { captureGuideLoad } from './contributorSource.js';
+  import { rewriteLegacyPresetUrls } from './presetEmbeds.js';
   import { EditorView } from "@codemirror/view";
   import { onMount, onDestroy, tick } from "svelte";
   import { get } from "svelte/store";
@@ -248,7 +249,7 @@
 
     drafts.create({
       name: draftName,
-      content: guideText,
+      content: rewriteLegacyPresetUrls(guideText),
       loadedGuide: guide
     });
 
@@ -375,7 +376,7 @@
     });
   }
 
-  initialDoc = get(activeDraft)?.draft?.content ?? initialDoc;
+  initialDoc = rewriteLegacyPresetUrls(get(activeDraft)?.draft?.content ?? initialDoc);
 
   onMount(() => {
     removeEditorSettingsSubscription = editorSettings.subscribe(settings => {
@@ -447,14 +448,15 @@
       const currentLoadedGuide = get(loadedGuide);
       const isReviewingPr = currentLoadedGuide?.source === "review-pr";
       const skipLoadDueToReview = isReviewingPr && isDeletionSwitch;
+      const draftText = rewriteLegacyPresetUrls(draft.content || "");
 
       if (!skipLoadDueToReview) {
         loadedGuide.set(draft.loadedGuide || null);
-        text.set(draft.content || "");
+        text.set(draftText);
       }
 
       const cur = editor.state.doc.toString();
-      const next = skipLoadDueToReview ? cur : (draft.content || "");
+      const next = skipLoadDueToReview ? cur : draftText;
       if (cur !== next) {
         editor.dispatch({
           changes: { from: 0, to: cur.length, insert: exactDocument(next) }
@@ -463,6 +465,9 @@
 
       confirmedTrailingWhitespaceLines = getTrailingWhitespaceLines(editor.state.doc);
       syncingDraftToStores = false;
+      if (!skipLoadDueToReview && draftText !== draft.content) {
+        drafts.updateActive({ content: draftText });
+      }
     });
 
     // --- Load guide from URL ---
