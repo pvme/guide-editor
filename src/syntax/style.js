@@ -243,7 +243,9 @@ export function validateGuideStyle(document, source = document.source, options =
   const ctx = createStyleContext(document, source);
   const { add } = ctx;
 
-  for (const match of source.matchAll(/\r/g)) {
+  // CRLF is a valid line ending. Preserve it for exact review diffs without
+  // reporting every Windows line as a hidden-character problem.
+  for (const match of source.matchAll(/\r(?!\n)/g)) {
     add(
       'NON_STANDARD_LINE_ENDING',
       ctx.range(match.index, match.index + 1),
