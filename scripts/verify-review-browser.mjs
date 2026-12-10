@@ -26,13 +26,19 @@ try {
   const file = { path: 'slayer/edimmu.txt', status: 'modified', additions: 1, deletions: 1, editable: true,
     baseContent: '__Edimmu__\r\nRequires 115 Dungeoneering\nUnchanged context\n',
     headContent: '__Edimmu__\r\nRequires 92 Dungeoneering\nUnchanged context\n' };
-  await page.route('**/*', route => {
+  let releasePulls;
+  const pullsResponseReady = new Promise(resolve => { releasePulls = resolve; });
+  let returnEmptyPulls = false;
+  await page.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.pathname.includes('/api/guide-pr/')) {
       assert.equal(route.request().method(), 'GET');
       if (url.pathname.endsWith('/auth/me')) return route.fulfill({ json: { user: {
         provider: 'github', githubId: '123', githubLogin: 'contributor', canReviewPrs: true, csrfToken: 'test-csrf' } } });
-      if (url.pathname.endsWith('/reviews/pulls')) return route.fulfill({ json: { pulls: [{ ...pr, guideFiles: [file] }] } });
+      if (url.pathname.endsWith('/reviews/pulls')) {
+        await pullsResponseReady;
+        return route.fulfill({ json: { pulls: returnEmptyPulls ? [] : [{ ...pr, guideFiles: [file] }] } });
+      }
       if (url.pathname.endsWith('/reviews/pulls/9511')) return route.fulfill({ json: {
         pr, files: [file], otherFiles: [], checks: { state: 'passing', checkRuns: [], statuses: [] } } });
       throw new Error(`Unexpected API read ${url.pathname}`);
@@ -42,7 +48,12 @@ try {
   });
   await page.goto('http://127.0.0.1:5189/guide-editor/');
   await page.getByRole('button', { name: 'Review PRs', exact: true }).click();
+  await page.getByText('Loading pull requests', { exact: true }).waitFor();
+  assert.equal(await page.getByText('No open guide PRs found.', { exact: true }).isVisible(), false);
+  assert.equal(await page.getByRole('button', { name: 'Loading', exact: true }).isDisabled(), true);
+  releasePulls();
   await page.getByRole('button', { name: /#9511 Update edimmu/ }).click();
+  assert.equal(await page.getByText('Loading pull requests', { exact: true }).isVisible(), false);
   await page.getByRole('heading', { name: 'What changed' }).waitFor();
   assert.match(await page.locator('.modal-content').innerText(), /Update dungeoneering requirement from 115 to 92/);
   assert.equal(await page.getByText('Submitted from the PvME Guide Editor.', { exact: false }).isVisible(), false);
@@ -75,8 +86,12 @@ try {
   await page.getByLabel('PR diff summary').waitFor({ state: 'detached' });
   assert.equal(await page.locator('.cm-review-removed').count(), 0);
   assert.equal(await readText(), 'Normal draft\n');
+  returnEmptyPulls = true;
+  await page.getByRole('button', { name: 'Review PRs', exact: true }).click();
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await page.getByText('No open guide PRs found.', { exact: true }).waitFor();
   assert.deepEqual(errors, []);
-  console.log('Review description, editable diff, exact source preservation and draft switching passed.');
+  console.log('Review loading and empty states, description, editable diff, exact source preservation and draft switching passed.');
 } finally {
   await browser?.close();
   await server.close();

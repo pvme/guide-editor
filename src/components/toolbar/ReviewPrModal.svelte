@@ -43,6 +43,11 @@
   let showClosePrForm = false;
   let closeReason = "";
 
+  // Start loading before deriving UI flags: Svelte cannot track assignments inside loadPulls.
+  $: if (open && status === "idle" && pulls.length === 0 && !loading && !refreshingPulls) {
+    loadPulls();
+  }
+
   $: activeFile = session?.files?.find((file) => file.path === activePath) || null;
   $: activeFileLoadedInEditor = Boolean(activeFile && editorLoadedPath === activeFile.path);
   $: if (activeFileLoadedInEditor && !editorContentSynced && currentText === editorLoadedContent) {
@@ -98,10 +103,6 @@
             : checksState === "unknown"
               ? "Checks unavailable"
               : "");
-
-  $: if (open && status === "idle" && pulls.length === 0 && !loading && !refreshingPulls) {
-    loadPulls();
-  }
 
   async function loadPulls() {
     if (refreshingPulls) return;
