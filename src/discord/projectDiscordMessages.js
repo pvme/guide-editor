@@ -18,6 +18,13 @@ export function projectDiscordMessages(document) {
     const explicitBoundary = previous && document.separators.some(separator =>
       separator.start.offset >= previous.range.end.offset && separator.end.offset <= source.range.start.offset);
     const afterAttachment = previousPayload?.type === 'attachment' && !explicitBoundary;
+    // Tags end a parser message, but should not add a visual gap in continuous text.
+    const continuesAfterTag = Boolean(previous && !explicitBoundary
+      && previous.sourceMessageIndex === source.index - 1
+      && previous.blocks.some(block => block.type === 'command' && block.valid && block.name === 'tag')
+      && previous.blocks.at(-1)?.type === 'command'
+      && !['attachment', 'embed', 'blank'].includes(previousPayload?.type)
+      && !['attachment', 'embed', 'blank'].includes(payload[0].type));
     const first = source.blocks[0], last = source.blocks.at(-1);
     const lastPayload = payload.at(-1);
     messages.push({
@@ -27,6 +34,7 @@ export function projectDiscordMessages(document) {
       pin: source.pin, reactions: [...source.reactions],
       range: { start: first.range.start, end: last.range.end },
       followsAttachment: Boolean(afterAttachment && payload[0].type !== 'blank'),
+      continuesAfterTag,
       continuesList: previousTextBlock?.type === 'list' && payload[0].type === 'list',
       explicitBlank: Boolean(source.explicitBlank || (afterAttachment && payload[0].type === 'blank'))
     });

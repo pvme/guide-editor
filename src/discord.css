@@ -58,11 +58,13 @@
   padding-top: 2px;
 }
 
-.message.pvme-message--continues-list {
+.message.pvme-message--continues-list,
+.message.pvme-message--after-tag {
   padding-top: 0;
 }
 
-.message.pvme-message--list-continues {
+.message.pvme-message--list-continues,
+.message.pvme-message--tag-continues {
   padding-bottom: 0;
 }
 

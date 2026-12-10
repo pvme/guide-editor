@@ -216,6 +216,8 @@
                       class="message pvme-message"
                       class:pvme-message--json-embed={msg.lineMap?.some((item) => item.type === "embed")}
                       class:pvme-message--after-attachment={msg.followsAttachment}
+                      class:pvme-message--after-tag={msg.continuesAfterTag}
+                      class:pvme-message--tag-continues={messages[i + 1]?.continuesAfterTag}
                       class:pvme-message--continues-list={msg.continuesList}
                       class:pvme-message--list-continues={messages[i + 1]?.continuesList}
                       data-msg-index={i}
